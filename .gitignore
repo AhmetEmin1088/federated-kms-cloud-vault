@@ -1,0 +1,15 @@
+# Terraform local cache and state files (NEVER commit state)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# Python virtual environments and cache
+venv/
+__pycache__/
+*.pyc
+.env
+
+# OS files
+.DS_Store
