@@ -27,3 +27,13 @@ variable "github_branch" {
   type        = string
   default     = "main"
 }
+
+variable "github_owner_id" {
+  description = "Immutable numeric GitHub owner ID (prevents account-rename hijacking)"
+  type        = string
+}
+
+variable "github_repo_id" {
+  description = "Immutable numeric GitHub repository ID (prevents repo-rename hijacking)"
+  type        = string
+}
