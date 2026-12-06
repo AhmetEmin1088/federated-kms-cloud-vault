@@ -1,0 +1,44 @@
+name: Federated OIDC KMS Vault Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - "test-*"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # Required so GitHub generates a signed OIDC JWT token
+  contents: read  # Minimum read-only permission to check out code
+
+jobs:
+  run-vault-engine:
+    name: Zero-Password Envelope Encryption Run
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Assume AWS IAM Role via OIDC (Zero Static Keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: github-oidc-vault-session
+          role-duration-seconds: 900
+          aws-region: us-east-1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal dependencies
+        run: pip install -r src/requirements.txt
+
+      - name: Execute KMS Envelope Encryption & Security Proofs
+        env:
+          AWS_REGION: us-east-1
+          VAULT_BUCKET_NAME: ${{ vars.VAULT_BUCKET_NAME }}
+          VAULT_KMS_KEY_ID: ${{ vars.VAULT_KMS_KEY_ID }}
+        run: python3 src/vault_engine.py
