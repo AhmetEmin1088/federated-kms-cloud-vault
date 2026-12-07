@@ -39,7 +39,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "vault" {
   }
 }
 
-# 4. Enforce HTTPS-only and mandatory KMS encryption headers via Bucket Policy
+# 4. Enforce HTTPS-only, mandatory aws:kms encryption, and our exact CMK ARN
 data "aws_iam_policy_document" "vault_bucket_policy" {
   statement {
     sid    = "DenyInsecureTransport"
@@ -89,6 +89,38 @@ data "aws_iam_policy_document" "vault_bucket_policy" {
       test     = "StringNotEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = ["aws:kms"]
+    }
+  }
+
+  statement {
+    sid    = "DenyMissingKMSKeyHeader"
+    effect = "Deny"
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.vault.arn}/*"]
+    condition {
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+      values   = ["true"]
+    }
+  }
+
+  statement {
+    sid    = "DenyIncorrectKMSKeyARN"
+    effect = "Deny"
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.vault.arn}/*"]
+    condition {
+      test     = "StringNotEquals"
+      variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+      values   = [aws_kms_key.vault_key.arn]
     }
   }
 }
